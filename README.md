@@ -4,6 +4,8 @@ A sanitised slice of my homelab: real infrastructure code, with anything that id
 
 Networking and infrastructure are what I care about, AI is the newer interest. Most of what's here started the same way: a new piece of hardware or a new problem, then automation built properly around it instead of a one-off fix. Less upkeep, tighter security, that's the actual goal. AI has a place in that, but only to trigger things and read state back, never to hold the keys.
 
+See [`ARCHITECTURE.md`](ARCHITECTURE.md) for how the pieces below actually fit together on the estate — VLAN layout, provisioning flow, where CI and secrets decryption happen.
+
 ## What's here
 
 | Folder | Stack | What it demonstrates |
