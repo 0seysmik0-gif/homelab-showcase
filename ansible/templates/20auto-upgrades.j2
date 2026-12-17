@@ -1,0 +1,5 @@
+// Checks for package updates every 2 days and downloads them automatically.
+APT::Periodic::Update-Package-Lists "2";
+APT::Periodic::Unattended-Upgrade "2";
+APT::Periodic::Download-Upgradeable-Packages "2";
+APT::Periodic::AutocleanInterval "7";

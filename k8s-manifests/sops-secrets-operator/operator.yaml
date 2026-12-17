@@ -1,0 +1,191 @@
+# sops-secrets-operator: watches for SopsSecret custom resources in git and
+# decrypts them into real Kubernetes Secrets on the cluster, using an age
+# private key mounted into the pod. This means secrets can be committed to a
+# repo encrypted and still get applied automatically. RBAC below is scoped to
+# only what the operator actually needs (secrets, its own CRD, leader-election
+# leases), trimmed down from the full upstream Helm chart for clarity.
+#
+# Source: sops-secrets-operator/templates/service_account.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sops-secrets-operator
+  namespace: sops
+  labels:
+    app.kubernetes.io/name: sops-secrets-operator
+    helm.sh/chart: sops-secrets-operator-0.30.2
+    app.kubernetes.io/instance: sops-secrets-operator
+    app.kubernetes.io/version: "0.22.5"
+    app.kubernetes.io/managed-by: Helm
+
+---
+# Source: sops-secrets-operator/templates/cluster_role.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: sops-secrets-operator
+  labels:
+    app.kubernetes.io/name: sops-secrets-operator
+    helm.sh/chart: sops-secrets-operator-0.30.2
+    app.kubernetes.io/instance: sops-secrets-operator
+    app.kubernetes.io/version: "0.22.5"
+    app.kubernetes.io/managed-by: Helm
+rules:
+- apiGroups:
+  - coordination.k8s.io
+  resources:
+  - leases
+  verbs:
+  - '*'
+- apiGroups:
+  - ""
+  resources:
+  - configmaps
+  - secrets
+  verbs:
+  - '*'
+- apiGroups:
+  - ""
+  resources:
+  - secrets/status
+  verbs:
+  - get
+  - patch
+  - update
+- apiGroups:
+  - events.k8s.io
+  - ""
+  resources:
+  - events
+  verbs:
+  - '*'
+- apiGroups:
+  - monitoring.coreos.com
+  resources:
+  - servicemonitors
+  verbs:
+  - get
+  - create
+- apiGroups:
+  - isindir.github.com
+  resources:
+  - sopssecrets
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - isindir.github.com
+  resources:
+  - sopssecrets/finalizers
+  verbs:
+  - update
+- apiGroups:
+  - isindir.github.com
+  resources:
+  - sopssecrets/status
+  verbs:
+  - get
+  - patch
+  - update
+
+---
+# Source: sops-secrets-operator/templates/cluster_role_binding.yaml
+kind: ClusterRoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: sops-secrets-operator
+  labels:
+    app.kubernetes.io/name: sops-secrets-operator
+    helm.sh/chart: sops-secrets-operator-0.30.2
+    app.kubernetes.io/instance: sops-secrets-operator
+    app.kubernetes.io/version: "0.22.5"
+    app.kubernetes.io/managed-by: Helm
+subjects:
+- kind: ServiceAccount
+  name: sops-secrets-operator
+  namespace: sops
+roleRef:
+  kind: ClusterRole
+  name: sops-secrets-operator
+  apiGroup: rbac.authorization.k8s.io
+
+---
+# Source: sops-secrets-operator/templates/operator.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sops-secrets-operator
+  namespace: sops
+  labels:
+    app.kubernetes.io/name: sops-secrets-operator
+    helm.sh/chart: sops-secrets-operator-0.30.2
+    app.kubernetes.io/instance: sops-secrets-operator
+    app.kubernetes.io/version: "0.22.5"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sops-secrets-operator
+      app.kubernetes.io/instance: sops-secrets-operator
+  template:
+    metadata:
+      annotations:
+        kubectl.kubernetes.io/default-container: sops-secrets-operator
+      labels:
+        control-plane: controller-sops-secrets-operator
+        app.kubernetes.io/name: sops-secrets-operator
+        app.kubernetes.io/instance: sops-secrets-operator
+    spec:
+      serviceAccountName: sops-secrets-operator
+      containers:
+        - name: sops-secrets-operator
+          image: "quay.io/isindir/sops-secrets-operator:0.22.5"
+          imagePullPolicy: Always
+          volumeMounts:
+          - name: sops-age-key-file
+            mountPath: /etc/sops-age-key-file
+            readOnly: true
+          command:
+          - /usr/local/bin/manager
+          args:
+          - "-metrics-bind-address=0"
+          - "-health-probe-bind-address=:8081"
+          # Enable leader election for controller manager. Enabling this will ensure there is only one active controller manager.
+          - "-leader-elect"
+          - "-requeue-decrypt-after=5"
+          - "-zap-devel=false"
+          - "-zap-encoder=json"
+          - "-zap-log-level=info"
+          - "-zap-stacktrace-level=error"
+          - "-zap-time-encoding=iso8601"
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8081
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8081
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: SOPS_AGE_KEY_FILE
+              value: "/etc/sops-age-key-file/key"
+          resources:
+            {}
+      volumes:
+      - name: sops-age-key-file
+        secret:
+          secretName: sops-age-key-file

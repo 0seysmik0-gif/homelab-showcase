@@ -1,0 +1,87 @@
+---
+# Back up every running guest on the Proxmox cluster before risky work.
+# Sequential, one at a time, fail-stop on first failure.
+# Run manually only, triggered by hand or via Semaphore, never on a schedule.
+#
+# Storage: each guest is written to the SAME storage its scheduled vzdump job
+# uses, read live from /etc/pve/jobs.cfg. Guests with no job are SKIPPED.
+# Retention: --prune-backups keep-all=1 -> this run never prunes.
+
+- name: Backup all running guests on the Proxmox cluster
+  hosts: proxmox
+  become: true
+  gather_facts: false
+  vars:
+    target_vmid: ""
+    backup_bwlimit: 50000
+
+  tasks:
+    - name: Enumerate running guests (LXC + VM)
+      ansible.builtin.shell: |
+        { pct list 2>/dev/null; qm list 2>/dev/null; } \
+          | awk '/running/ {print $1}'
+      register: running_raw
+      changed_when: false
+
+    - name: Build running VMID list
+      ansible.builtin.set_fact:
+        running_vms: "{{ running_raw.stdout_lines | map('int') | list }}"
+
+    - name: Read per-guest storage from scheduled backup jobs
+      ansible.builtin.shell: |
+        awk '
+          function flush() {
+            if (vmids != "" && storage != "") {
+              n = split(vmids, a, ",")
+              for (i = 1; i <= n; i++) print a[i], storage
+            }
+          }
+          /^vzdump:/        { flush(); storage=""; vmids=""; next }
+          /^[ \t]+storage / { storage=$2; next }
+          /^[ \t]+vmid /    { vmids=$2;  next }
+          END { flush() }
+        ' /etc/pve/jobs.cfg
+      register: jobs_raw
+      changed_when: false
+
+    - name: Build VMID -> storage map
+      ansible.builtin.set_fact:
+        storage_map: "{{ dict(jobs_raw.stdout_lines | map('split') | list) }}"
+
+    - name: End play if no guests running
+      ansible.builtin.meta: end_play
+      when: running_vms | length == 0
+
+    - name: Report guests and their target storage
+      ansible.builtin.debug:
+        msg: "{{ item }} -> {{ storage_map[item | string] }}"
+      loop: "{{ running_vms }}"
+      when: (item | string) in storage_map
+
+    - name: Warn about unmapped (skipped) running guests
+      ansible.builtin.debug:
+        msg: >-
+          SKIPPED (no scheduled backup job): {{
+            running_vms | map('string') | reject('in', storage_map) | list | join(', ')
+          }}
+      when: running_vms | map('string') | reject('in', storage_map) | list | length > 0
+
+    - name: Back up each guest sequentially
+      ansible.builtin.command: >
+        vzdump {{ item }}
+        --mode suspend
+        --storage {{ storage_map[item | string] }}
+        --compress zstd
+        --bwlimit {{ backup_bwlimit }}
+        --prune-backups keep-all=1
+      loop: "{{ running_vms }}"
+      when:
+        - (item | string) in storage_map
+        - target_vmid == "" or item | string == target_vmid | string
+
+    - name: Done
+      ansible.builtin.debug:
+        msg: >-
+          All {{ running_vms | length }} guest(s) processed to their
+          per-job storage (mode=suspend, bwlimit={{ backup_bwlimit }}).
+      when: running_vms | length > 0

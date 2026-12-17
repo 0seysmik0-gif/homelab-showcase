@@ -1,0 +1,20 @@
+---
+# Read-only status check: how many packages are upgradable on each node, and
+# whether a reboot is pending. Nothing is changed, just reported.
+- name: Patch and reboot status report
+  hosts: all
+  become: true
+  tasks:
+    - name: Check if reboot required
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+      register: reboot_required
+
+    - name: Count upgradable packages
+      ansible.builtin.shell: apt list --upgradable 2>/dev/null | grep -v "^Listing" | wc -l
+      register: upgradable_count
+      changed_when: false
+
+    - name: Print node status
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}: {{ upgradable_count.stdout }} upgradable, reboot={{ 'yes' if reboot_required.stat.exists else 'no' }}"

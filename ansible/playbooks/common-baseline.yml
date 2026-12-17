@@ -1,0 +1,20 @@
+---
+# Common baseline applied to every managed node: timezone and a small set of
+# tools every box ends up needing (curl, htop, vim, qemu-guest-agent).
+- name: Enforce common baseline across all nodes
+  hosts: managed
+  become: true
+  tasks:
+    - name: Set timezone to Europe/London
+      community.general.timezone:
+        name: Europe/London
+
+    - name: Install common toolset
+      ansible.builtin.apt:
+        name:
+          - curl
+          - htop
+          - vim
+          - qemu-guest-agent
+        state: present
+        update_cache: true

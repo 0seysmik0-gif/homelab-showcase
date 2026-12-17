@@ -1,0 +1,91 @@
+# CI runner for Forgejo Actions (self-hosted Git CI/CD). Docker-in-Docker
+# provides the container runtime for jobs; the runner container itself
+# generates its config at startup from the UUID/token shown when registering
+# a new runner in the Forgejo UI.
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: forgejo-runner
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: runner-data
+  namespace: forgejo-runner
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 1Gi } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: forgejo-runner
+  namespace: forgejo-runner
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate          # one registration file, one daemon
+  selector: { matchLabels: { app: forgejo-runner } }
+  template:
+    metadata: { labels: { app: forgejo-runner } }
+    spec:
+      nodeSelector: { kubernetes.io/hostname: k3s-node-01 }
+      containers:
+        # Docker-in-Docker supplies the container runtime that Actions jobs execute in.
+        # Privileged by necessity; it listens on loopback only, inside this pod.
+        - name: dind
+          image: docker:29.9.2-dind
+          securityContext: { privileged: true }
+          env:
+            - { name: DOCKER_TLS_CERTDIR, value: "" }
+          # No args: with DOCKER_TLS_CERTDIR empty the entrypoint already binds 2375.
+          # Passing --host here produced a second bind and "port is already allocated".
+          volumeMounts:
+            - { name: dind-storage, mountPath: /var/lib/docker }
+          resources:
+            requests: { memory: 256Mi, cpu: 50m }   # idle cost; limits are the ceiling under load
+            limits: { memory: 2Gi }
+        - name: runner
+          image: code.forgejo.org/forgejo/runner:13.2.0
+          env:
+            - { name: DOCKER_HOST, value: "tcp://127.0.0.1:2375" }
+            - { name: INSTANCE, value: "https://git.example.internal" }
+            - { name: RUNNER_NAME, value: "forgejo-runner-01" }
+            - { name: RUNNER_UUID, value: "00000000-0000-0000-0000-000000000000" }   # shown with the token on "Create new runner"; not secret
+            - { name: LABELS, value: "ubuntu-latest:docker://node:22-bookworm" }
+            - name: TOKEN
+              valueFrom: { secretKeyRef: { name: runner-token, key: token } }
+          workingDir: /data
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -e
+              # Forgejo's current model needs no registration step: the UUID and token shown by
+              # "Create new runner" are declared here. `register` / `create-runner-file` are the
+              # older flows and both fail against a runner created through the web UI.
+              rm -f /data/.runner
+              cat > /data/config.yaml <<CFG
+              server:
+                connections:
+                  forgejo:
+                    url: ${INSTANCE}/
+                    uuid: ${RUNNER_UUID}
+                    token: ${TOKEN}
+              runner:
+                name: ${RUNNER_NAME}
+                labels:
+                  - ${LABELS}
+              CFG
+              sed -i 's/^              //' /data/config.yaml
+              exec forgejo-runner daemon --config /data/config.yaml
+          volumeMounts:
+            - { name: data, mountPath: /data }
+          resources:
+            requests: { memory: 128Mi, cpu: 50m }
+            limits: { memory: 1Gi }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: runner-data }
+        - name: dind-storage
+          emptyDir: {}
