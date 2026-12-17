@@ -1,5 +1,6 @@
 // Applies security and stable updates automatically, reboots at 4am only
 // if a reboot is actually required, and logs everything to syslog.
+// Deployed by playbooks/unattended-upgrades.yml to /etc/apt/apt.conf.d/50unattended-upgrades.
 Unattended-Upgrade::Allowed-Origins {
     "${distro_id}:${distro_codename}";
     "${distro_id}:${distro_codename}-security";

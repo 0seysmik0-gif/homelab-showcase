@@ -1,4 +1,5 @@
 # sshd drop-in: key-only login, no password auth accepted.
+# Deployed by playbooks/ssh-hardening.yml to /etc/ssh/sshd_config.d/99-hardening.conf.
 PermitRootLogin prohibit-password
 PasswordAuthentication no
 PubkeyAuthentication yes

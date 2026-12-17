@@ -1,4 +1,5 @@
 // Checks for package updates every 2 days and downloads them automatically.
+// Deployed by playbooks/unattended-upgrades.yml to /etc/apt/apt.conf.d/20auto-upgrades.
 APT::Periodic::Update-Package-Lists "2";
 APT::Periodic::Unattended-Upgrade "2";
 APT::Periodic::Download-Upgradeable-Packages "2";
