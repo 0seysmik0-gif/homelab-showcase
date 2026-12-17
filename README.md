@@ -2,7 +2,7 @@
 
 A sanitised slice of my homelab: real infrastructure code, with anything that identifies the actual estate stripped out.
 
-I have a deep fascination for networking and infrastructure, and more recently AI. I build dynamic, timeless workflows that need minimal maintenance and maximum security. AI assists and builds here. It doesn't control; it only triggers and reads.
+Networking and infrastructure are what I care about, AI is the newer interest. Most of what's here started the same way: a new piece of hardware or a new problem, then automation built properly around it instead of a one-off fix. Less upkeep, tighter security, that's the actual goal. AI has a place in that, but only to trigger things and read state back, never to hold the keys.
 
 ## What's here
 
