@@ -1,0 +1,32 @@
+---
+# Installs and configures unattended-upgrades so security patches apply
+# automatically, without waiting on a manual patch run.
+- name: Configure unattended security upgrades
+  hosts: managed
+  become: true
+  tasks:
+    - name: Install unattended-upgrades
+      apt:
+        name:
+          - unattended-upgrades
+          - apt-listchanges
+        state: present
+        update_cache: true
+
+    - name: Deploy 50unattended-upgrades
+      template:
+        src: ../templates/50unattended-upgrades.j2
+        dest: /etc/apt/apt.conf.d/50unattended-upgrades
+        mode: '0644'
+
+    - name: Deploy 20auto-upgrades
+      template:
+        src: ../templates/20auto-upgrades.j2
+        dest: /etc/apt/apt.conf.d/20auto-upgrades
+        mode: '0644'
+
+    - name: Enable unattended-upgrades service
+      systemd:
+        name: unattended-upgrades
+        enabled: true
+        state: started

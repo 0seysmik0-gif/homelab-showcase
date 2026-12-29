@@ -1,0 +1,30 @@
+---
+# Disables SSH password auth in favour of key-only login, with a built-in
+# safety check: it refuses to run on a node that has no authorized key yet,
+# so it can't lock anyone out.
+- name: Enforce SSH hardening baseline
+  hosts: managed
+  become: true
+  tasks:
+    - name: Assert SSH key exists
+      ansible.builtin.stat:
+        path: /root/.ssh/authorized_keys
+      register: ssh_key
+
+    - name: Fail if no SSH key on node
+      ansible.builtin.fail:
+        msg: "No /root/.ssh/authorized_keys. Cannot disable password auth without a key."
+      when: not ssh_key.stat.exists or ssh_key.stat.size == 0
+
+    - name: Deploy SSH hardening drop-in
+      ansible.builtin.template:
+        src: ../templates/99-hardening.conf.j2
+        dest: /etc/ssh/sshd_config.d/99-hardening.conf
+        mode: '0644'
+      notify: Restart SSH
+
+  handlers:
+    - name: Restart SSH
+      ansible.builtin.systemd:
+        name: ssh
+        state: restarted
