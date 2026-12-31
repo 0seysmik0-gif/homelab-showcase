@@ -5,10 +5,10 @@
 set -euo pipefail
 
 declare -A segments=(
-  [management]=198.51.100.0/27
-  [trusted]=198.51.100.32/27
-  [guest]=198.51.100.64/27
-  [iot]=198.51.100.96/27
+  [management]=192.168.110.0/24
+  [trusted]=192.168.120.0/24
+  [guest]=192.168.130.0/24
+  [iot]=192.168.140.0/24
 )
 
 for name in management trusted guest iot; do

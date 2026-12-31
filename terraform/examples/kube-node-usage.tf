@@ -13,7 +13,7 @@ module "kube_worker" {
 
   # Placed at the high end of the static range so a forgotten
   # override can't collide with a live host.
-  ip_address = "192.0.2.250/24"
+  ip_address = "192.168.110.250/24"
 
   cores     = 2
   memory    = 4096 # MB. Sized to available host capacity, raised later if needed.

@@ -12,12 +12,12 @@ variable "hostname" {
 
 variable "ip_address" {
   type        = string
-  description = "IPv4 address with CIDR, e.g. 192.0.2.102/24"
+  description = "IPv4 address with CIDR, e.g. 192.168.110.102/24"
 }
 
 variable "gateway" {
   type    = string
-  default = "192.0.2.1"
+  default = "192.168.110.1"
 }
 
 variable "cores" {

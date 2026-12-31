@@ -17,18 +17,18 @@ variable "node_name" {
 
 variable "ip_address" {
   type        = string
-  default     = "192.0.2.250/24"
+  default     = "192.168.110.250/24"
   description = "CIDR. Defaults to the back end of a static-only range so a forgotten override cannot collide with a live host"
 }
 
 variable "gateway" {
   type    = string
-  default = "192.0.2.1"
+  default = "192.168.110.1"
 }
 
 variable "dns_servers" {
   type        = list(string)
-  default     = ["192.0.2.53", "192.0.2.54"]
+  default     = ["192.168.110.53", "192.168.110.54"]
   description = "Primary and secondary resolvers"
 }
 

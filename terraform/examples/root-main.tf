@@ -25,11 +25,11 @@ resource "proxmox_storage_lvm" "vm_store" {
 }
 
 resource "proxmox_network_linux_bridge" "vmbr0" {
-  address        = "192.0.2.11/24"
+  address        = "192.168.110.11/24"
   address6       = null
   autostart      = true
   comment        = null
-  gateway        = "192.0.2.1"
+  gateway        = "192.168.110.1"
   gateway6       = null
   mtu            = null
   name           = "vmbr0"

@@ -10,7 +10,7 @@ variable "hostname" {
 
 variable "ip_address" {
   type        = string
-  description = "CIDR, e.g. 192.0.2.101/24"
+  description = "CIDR, e.g. 192.168.110.101/24"
 }
 
 variable "description" {
@@ -35,7 +35,7 @@ variable "disk_size" {
 
 variable "gateway" {
   type    = string
-  default = "192.0.2.1"
+  default = "192.168.110.1"
 }
 
 variable "bridge" {

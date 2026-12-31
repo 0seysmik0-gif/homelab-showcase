@@ -8,10 +8,10 @@ A home network has laptops, visitors' phones, cheap smart plugs and servers on i
 
 | VLAN | Name | Example subnet | What lives there |
 |---|---|---|---|
-| 110 | Management | `198.51.100.0/27` | Hypervisors, DNS, automation |
-| 120 | Trusted | `198.51.100.32/27` | My own laptops and phones |
-| 130 | Guest | `198.51.100.64/27` | Visitors, behind a captive portal |
-| 140 | IoT | `198.51.100.96/27` | Smart home devices |
+| 110 | Management | `192.168.110.0/24` | Hypervisors, DNS, automation |
+| 120 | Trusted | `192.168.120.0/24` | My own laptops and phones |
+| 130 | Guest | `192.168.130.0/24` | Visitors, behind a captive portal |
+| 140 | IoT | `192.168.140.0/24` | Smart home devices |
 
 ## Firewall policy
 
