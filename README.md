@@ -1,6 +1,6 @@
 # Homelab Showcase
 
-Networking and infrastructure are what I care about, AI is the newer interest. Most of what's here started the same way: a new piece of hardware or a new problem, then automation built properly around it instead of a one-off fix. The goal is less upkeep and tighter security. AI has a place in that, but only to trigger things and read state back, never to hold the keys.
+Most of what's here started the same way: a new piece of hardware or a new problem, then automation built properly around it instead of a one-off fix. The goal is less upkeep and tighter security. AI has a place in that, but only to trigger things and read state back, never to hold the keys.
 
 See [`ARCHITECTURE.md`](ARCHITECTURE.md) for how the pieces below fit together: VLAN layout, provisioning flow, where CI and secrets decryption happen.
 
